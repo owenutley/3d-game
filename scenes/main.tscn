@@ -1,0 +1,137 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/board/grid_board.tscn" id="2_grid_board"]
+[ext_resource type="Script" path="res://scripts/board/camera_rig.gd" id="3_camera_rig"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.24, 0.35, 0.52, 1)
+sky_horizon_color = Color(0.55, 0.65, 0.76, 1)
+ground_bottom_color = Color(0.12, 0.14, 0.16, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 3
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 16, 0)
+shadow_enabled = true
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_camera_rig")
+
+[node name="GridBoard" parent="." instance=ExtResource("2_grid_board")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="PanelContainer" type="PanelContainer" parent="HUD"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 980.0
+offset_bottom = 140.0
+
+[node name="MarginContainer" type="MarginContainer" parent="HUD/PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HUD/PanelContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ControlsRow" type="HBoxContainer" parent="HUD/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ControlsLabel" type="Label" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/ControlsRow"]
+layout_mode = 2
+text = "Left/Right-Drag: Orbit | Middle-Drag or WASD: Pan | Scroll: Zoom (Ctrl+Scroll: FOV)"
+
+[node name="ModeButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/ControlsRow"]
+layout_mode = 2
+text = "Mode: Play"
+
+[node name="ViewModeButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/ControlsRow"]
+layout_mode = 2
+text = "View: Perspective"
+
+[node name="ResetViewButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/ControlsRow"]
+layout_mode = 2
+text = "Reset View"
+
+[node name="CustomizeRow" type="HBoxContainer" parent="HUD/PanelContainer/MarginContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ToolLabel" type="Label" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Tool:"
+
+[node name="ToolOption" type="OptionButton" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+
+[node name="TerrainLabel" type="Label" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Terrain:"
+
+[node name="TerrainOption" type="OptionButton" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+
+[node name="SizeLabel" type="Label" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Size:"
+
+[node name="SizeXSpin" type="SpinBox" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+min_value = 2.0
+max_value = 32.0
+value = 12.0
+
+[node name="SizeYSpin" type="SpinBox" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+min_value = 1.0
+max_value = 12.0
+value = 4.0
+
+[node name="SizeZSpin" type="SpinBox" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+min_value = 2.0
+max_value = 32.0
+value = 12.0
+
+[node name="ResizeButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Apply"
+
+[node name="FlatButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Flat"
+
+[node name="DemoButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Demo"
+
+[node name="SaveButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Save"
+
+[node name="LoadButton" type="Button" parent="HUD/PanelContainer/MarginContainer/VBoxContainer/CustomizeRow"]
+layout_mode = 2
+text = "Load"
+
+[node name="StatusLabel" type="Label" parent="HUD/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Loading..."
