@@ -66,6 +66,29 @@ func has_tile(coord: Vector3i) -> bool:
 	return _tiles.has(coord)
 
 
+## Returns true if a unit can stand on `coord` (walkable and not buried directly under another block).
+func is_standable(coord: Vector3i) -> bool:
+	var tile := get_tile(coord)
+	if tile == null or not tile.walkable:
+		return false
+	return not has_tile(coord + Vector3i.UP)
+
+
+## Returns true if stepping from `from_coord` to `to_coord` is clear of blocking ceiling/bridge tiles.
+func has_clear_step(from_coord: Vector3i, to_coord: Vector3i) -> bool:
+	if not is_standable(to_coord):
+		return false
+	if to_coord.y < from_coord.y:
+		for y in range(to_coord.y + 1, from_coord.y + 1):
+			if has_tile(Vector3i(to_coord.x, y, to_coord.z)):
+				return false
+	elif to_coord.y > from_coord.y:
+		for y in range(from_coord.y + 1, to_coord.y + 1):
+			if has_tile(Vector3i(from_coord.x, y, from_coord.z)):
+				return false
+	return true
+
+
 func get_all_tiles() -> Array[GridTileData]:
 	var result: Array[GridTileData] = []
 	for tile in _tiles.values():
@@ -96,13 +119,28 @@ static func create_default_tile(coord: Vector3i, terrain: GridTileData.TerrainTy
 
 
 func to_dict() -> Dictionary:
+	var tiles_sorted := get_all_tiles()
+	tiles_sorted.sort_custom(func(a: GridTileData, b: GridTileData) -> bool:
+		if a.coord.y != b.coord.y:
+			return a.coord.y < b.coord.y
+		if a.coord.z != b.coord.z:
+			return a.coord.z < b.coord.z
+		return a.coord.x < b.coord.x
+	)
+
+	var terrain_names := GridTileData.TerrainType.keys()
 	var tiles_arr: Array[Dictionary] = []
-	for tile: GridTileData in _tiles.values():
+	for tile: GridTileData in tiles_sorted:
+		var terrain_value: Variant = (
+			terrain_names[tile.terrain_type]
+			if tile.terrain_type >= 0 and tile.terrain_type < terrain_names.size()
+			else tile.terrain_type
+		)
 		tiles_arr.append({
 			"x": tile.coord.x,
 			"y": tile.coord.y,
 			"z": tile.coord.z,
-			"terrain": tile.terrain_type,
+			"terrain": terrain_value,
 			"walkable": tile.walkable,
 			"move_cost": tile.move_cost,
 		})
@@ -111,6 +149,18 @@ func to_dict() -> Dictionary:
 		"cell_size": [cell_size.x, cell_size.y, cell_size.z],
 		"tiles": tiles_arr,
 	}
+
+
+static func _parse_terrain(raw: Variant) -> GridTileData.TerrainType:
+	if raw is String:
+		var key := (raw as String).strip_edges().to_upper()
+		if GridTileData.TerrainType.has(key):
+			return GridTileData.TerrainType[key] as GridTileData.TerrainType
+	elif raw is int or raw is float:
+		var idx := int(raw)
+		if idx >= 0 and idx < GridTileData.TerrainType.size():
+			return idx as GridTileData.TerrainType
+	return GridTileData.TerrainType.GROUND
 
 
 static func from_dict(data: Dictionary) -> GridData:
@@ -126,7 +176,7 @@ static func from_dict(data: Dictionary) -> GridData:
 		if entry_var is Dictionary:
 			var entry: Dictionary = entry_var
 			var coord := Vector3i(int(entry["x"]), int(entry["y"]), int(entry["z"]))
-			var terrain := int(entry.get("terrain", GridTileData.TerrainType.GROUND)) as GridTileData.TerrainType
+			var terrain := _parse_terrain(entry.get("terrain", GridTileData.TerrainType.GROUND))
 			var walkable := bool(entry.get("walkable", true))
 			var cost := float(entry.get("move_cost", 1.0))
 			if grid.is_in_bounds(coord):
@@ -176,15 +226,13 @@ func get_neighbors(
 		var nz: int = coord.z + offset.y
 		for dy in range(-max_step_down, max_step_up + 1):
 			var candidate := Vector3i(nx, coord.y + dy, nz)
-			var tile := get_tile(candidate)
-			if tile != null and tile.walkable:
+			if has_clear_step(coord, candidate):
 				neighbors.append(candidate)
 
 	if allow_vertical_stack:
 		for dy in [-1, 1]:
 			var vertical := Vector3i(coord.x, coord.y + dy, coord.z)
-			var tile := get_tile(vertical)
-			if tile != null and tile.walkable:
+			if is_standable(vertical):
 				neighbors.append(vertical)
 
 	return neighbors

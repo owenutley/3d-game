@@ -18,6 +18,7 @@ signal projection_changed(is_orthographic: bool)
 @export var initial_fov_deg: float = 55.0
 @export var left_drag_orbit: bool = true
 @export var drag_threshold: float = 6.0
+@export var keyboard_pan_enabled: bool = true
 
 var camera: Camera3D
 var is_orthographic: bool = false
@@ -118,21 +119,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			global_position -= forward * mm.relative.y * pan_sensitivity * scale_factor
 
 
+func get_flat_right() -> Vector3:
+	return Vector3(cos(_yaw), 0.0, -sin(_yaw))
+
+
+func get_flat_forward() -> Vector3:
+	return Vector3(-sin(_yaw), 0.0, -cos(_yaw))
+
+
 func _process(delta: float) -> void:
 	var pan_input := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		pan_input.y += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		pan_input.y -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		pan_input.x += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		pan_input.x -= 1.0
+	if keyboard_pan_enabled:
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			pan_input.y += 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			pan_input.y -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			pan_input.x += 1.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			pan_input.x -= 1.0
 
 	if pan_input != Vector2.ZERO:
 		pan_input = pan_input.normalized()
-		var right := Vector3(cos(_yaw), 0.0, -sin(_yaw))
-		var forward := Vector3(-sin(_yaw), 0.0, -cos(_yaw))
+		var right := get_flat_right()
+		var forward := get_flat_forward()
 		global_position += (right * pan_input.x + forward * pan_input.y) * move_speed * delta
 
 	if Input.is_key_pressed(KEY_Q):

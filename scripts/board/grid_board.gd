@@ -9,6 +9,8 @@ signal tile_face_clicked(coord: Vector3i, face_normal: Vector3i, button_index: i
 signal empty_ground_clicked(coord: Vector3i, button_index: int)
 signal board_changed
 
+const DEFAULT_STAGE_PATH := "res://stages/default_stage.json"
+
 @export var grid_size: Vector3i = Vector3i(12, 4, 12)
 @export var cell_size: Vector3 = Vector3(2.0, 2.0, 2.0)
 @export var allow_diagonals: bool = false
@@ -26,7 +28,11 @@ var pathfinder: GridPathfinder
 func _ready() -> void:
 	_setup_children()
 	if generate_demo_board:
-		build_demo_board()
+		if ResourceLoader.exists(DEFAULT_STAGE_PATH) or FileAccess.file_exists(DEFAULT_STAGE_PATH):
+			if load_from_file(DEFAULT_STAGE_PATH) != OK:
+				build_demo_board()
+		else:
+			build_demo_board()
 
 
 func _setup_children() -> void:
@@ -73,9 +79,24 @@ func initialize_from_data(data: GridData) -> void:
 	grid_size = data.grid_size
 	cell_size = data.cell_size
 	_sync_pathfinder_settings()
+	refresh_tile_walkability()
 	renderer.build(grid_data)
 	pathfinder.build(grid_data)
 	board_changed.emit()
+
+
+## Re-evaluates tile walkability across the board so uncovered non-obstacle blocks are walkable.
+func refresh_tile_walkability() -> void:
+	if grid_data == null:
+		return
+	var changed := false
+	for tile: GridTileData in grid_data.get_all_tiles():
+		var should_be_walkable := tile.terrain_type != GridTileData.TerrainType.OBSTACLE
+		if tile.walkable != should_be_walkable:
+			tile.walkable = should_be_walkable
+			changed = true
+	if changed and pathfinder != null:
+		pathfinder.build(grid_data)
 
 
 func rebuild_visuals_and_paths() -> void:
@@ -190,7 +211,7 @@ func build_demo_board() -> void:
 				var tile := GridTileData.new(
 					Vector3i(x, y, z),
 					terrain if is_top else GridTileData.TerrainType.GROUND,
-					walkable and is_top,
+					walkable,
 					cost
 				)
 				data.set_tile(tile)

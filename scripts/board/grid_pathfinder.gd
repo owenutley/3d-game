@@ -24,7 +24,7 @@ func build(grid_data: GridData) -> void:
 
 	var next_id := 0
 	for tile in _grid_data.get_all_tiles():
-		if not tile.walkable:
+		if not _grid_data.is_standable(tile.coord):
 			continue
 		_astar.add_point(next_id, _grid_data.grid_to_world(tile.coord), tile.move_cost)
 		_coord_to_id[tile.coord] = next_id
@@ -43,7 +43,7 @@ func build(grid_data: GridData) -> void:
 		for n_coord in neighbors:
 			if _coord_to_id.has(n_coord):
 				var to_id: int = _coord_to_id[n_coord]
-				if not _astar.are_points_connected(from_id, to_id):
+				if not _astar.are_points_connected(from_id, to_id, false):
 					_astar.connect_points(from_id, to_id, false)
 
 
@@ -67,15 +67,14 @@ func find_path(from: Vector3i, to: Vector3i) -> Array[Vector3i]:
 	return path
 
 
-## Returns all reachable coordinates from `origin` within `max_cost` using Dijkstra.
-func get_reachable_tiles(
+## Returns all reachable coordinates from `origin` within `max_cost` mapped to their Dijkstra cost.
+func get_reachable_costs(
 	origin: Vector3i,
 	max_cost: float,
 	ignore_occupants: bool = false
-) -> Array[Vector3i]:
-	var result: Array[Vector3i] = []
+) -> Dictionary:
 	if _grid_data == null or not _coord_to_id.has(origin):
-		return result
+		return {}
 
 	var costs: Dictionary = {origin: 0.0}
 	var frontier: Array[Vector3i] = [origin]
@@ -93,9 +92,6 @@ func get_reachable_tiles(
 		var current: Vector3i = frontier[best_idx]
 		frontier.remove_at(best_idx)
 
-		if current != origin:
-			result.append(current)
-
 		var neighbors := _grid_data.get_neighbors(
 			current,
 			allow_diagonals,
@@ -105,7 +101,7 @@ func get_reachable_tiles(
 		)
 		for n_coord in neighbors:
 			var tile := _grid_data.get_tile(n_coord)
-			if tile == null or not tile.walkable:
+			if tile == null or not _grid_data.is_standable(n_coord):
 				continue
 			if not ignore_occupants and tile.is_occupied():
 				continue
@@ -119,4 +115,18 @@ func get_reachable_tiles(
 				if not frontier.has(n_coord):
 					frontier.append(n_coord)
 
+	return costs
+
+
+## Returns all reachable coordinates from `origin` within `max_cost` using Dijkstra.
+func get_reachable_tiles(
+	origin: Vector3i,
+	max_cost: float,
+	ignore_occupants: bool = false
+) -> Array[Vector3i]:
+	var costs := get_reachable_costs(origin, max_cost, ignore_occupants)
+	var result: Array[Vector3i] = []
+	for coord: Vector3i in costs.keys():
+		if coord != origin:
+			result.append(coord)
 	return result
